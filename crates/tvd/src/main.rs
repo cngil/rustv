@@ -17,6 +17,7 @@ mod input;
 mod keyboard;
 mod keymap;
 mod lock;
+mod mcp;
 mod media;
 mod network;
 mod night;
@@ -57,6 +58,7 @@ COMMANDS:
     serve    Run the daemon (default)
     pair     Print the pairing link for the web remote
     check    Validate the configuration and exit
+    mcp      Run a Model Context Protocol (MCP) stdio server for AI agents
     overlay-status
              Print the debug overlay line (run by swaybar, not by hand)
 
@@ -88,7 +90,7 @@ async fn main() -> Result<()> {
                 println!("tvd {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
             }
-            "serve" | "pair" | "check" | "overlay-status" => command = arg,
+            "serve" | "pair" | "check" | "mcp" | "overlay-status" => command = arg,
             other => bail!("unknown argument: {other}\n\n{HELP}"),
         }
     }
@@ -115,6 +117,10 @@ async fn main() -> Result<()> {
                 println!("{by_ip}");
             }
             Ok(())
+        }
+        "mcp" => {
+            let token = config::load_or_create_token(&cfg)?;
+            mcp::serve(&cfg, &token).await
         }
         "overlay-status" => {
             let token = config::load_or_create_token(&cfg)?;

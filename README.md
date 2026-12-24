@@ -228,6 +228,9 @@ and your phone becomes the remote.
 - **TV notifications**: send `{"type": "notify", "title": "...", "body": "...", "duration_ms": 5000}`
   to `/api/v1/command` (or WebSocket) to show a brief toast in the top-right
   corner over any app, switchable via `shell.notifications`.
+- **MCP server (`tvd mcp`)**: built-in stdio Model Context Protocol server
+  exposing TV state, app listing/launching, volume, media playback,
+  notifications, sleep, and input tools to AI agents over the local API.
 - **Power menu**: a separate Power tile on the home screen (`shell.power`)
   with Lock, Sleep, and the restart/shutdown actions allowed by
   `system.power`. Destructive actions require pressing OK twice; moving away
@@ -511,7 +514,8 @@ Delete `~/.config/rustv/token` and restart `tvd` to revoke all paired devices.
 - [x] Themes: four metal finishes or your own colors, on the TV and the remote
 - [x] QR code pairing
 - [x] mDNS: the remote at `http://<hostname>.local:8765`, announced on the network
-- [ ] Agent integration (MCP) and voice commands
+- [x] Agent integration (MCP via `tvd mcp`)
+- [ ] Voice commands
 - [ ] Switching between running apps
 - [x] UI redesign of the shell and the remote: graphite and one metal, one design language (see [DESIGN.md](DESIGN.md))
 

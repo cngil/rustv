@@ -34,6 +34,7 @@ mod stats;
 mod system;
 mod theme;
 mod volumes;
+mod wake;
 mod wallpaper;
 mod wireless;
 

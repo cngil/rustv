@@ -179,6 +179,9 @@ items = ["app", "cpu", "gpu", "ram", "net", "wifi", "display", "volume", "remote
 #   description = "Shown in the remote"
 #   icon = "~/.local/share/icons/my-app.svg"   (SVG, PNG or JPEG; Flatpak apps use their own icon)
 #   env = { NAME = "value" }
+#   wake = "04:7C:16:7C:AE:7C"                 (send Wake-on-LAN before launching)
+#   wake_url = "http://makine.lan:8096"        (optional TCP/HTTP endpoint to wait for before launching)
+#   wake_timeout = 45                          (seconds to wait for wake_url, 1..300)
 
 [[app]]
 id = "jellyfin"

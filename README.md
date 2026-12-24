@@ -221,6 +221,10 @@ and your phone becomes the remote.
   during night mode's hours. Needs `sudo apt install swh-plugins`; the
   output picker and the volume keep working as before.
 - **App icons**: Flatpak apps bring their own; any app can set one.
+- **Wake-on-LAN per app**: set `wake = "AA:BB:CC:DD:EE:FF"` (and optionally
+  `wake_url = "http://server.lan:8096"` and `wake_timeout = 45`) on any
+  `[[app]]` so launching Jellyfin or Moonlight wakes a sleeping LAN server
+  first and waits until its port answers.
 - **Power menu**: a separate Power tile on the home screen (`shell.power`)
   with Lock, Sleep, and the restart/shutdown actions allowed by
   `system.power`. Destructive actions require pressing OK twice; moving away

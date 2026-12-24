@@ -112,6 +112,14 @@ impl AppManager {
     pub async fn launch(self: &Arc<Self>, id: &str) -> Result<()> {
         let _op = self.op.lock().await;
         let app = self.list().into_iter().find(|app| app.id == id).with_context(|| format!("unknown app {id:?}"))?;
+
+        if let Some(mac) = &app.wake {
+            let timeout = app.wake_timeout.unwrap_or(crate::wake::DEFAULT_TIMEOUT_SECS);
+            crate::wake::ensure_awake(&app.id, mac, app.wake_url.as_deref(), timeout)
+                .await
+                .with_context(|| format!("waking host for {}", app.name))?;
+        }
+
         self.stop_locked().await;
 
         let argv = app.argv(&self.browser);

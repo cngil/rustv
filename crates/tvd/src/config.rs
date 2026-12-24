@@ -506,6 +506,15 @@ pub struct App {
     /// Extra environment variables for this app.
     #[serde(default)]
     pub env: BTreeMap<String, String>,
+    /// Optional MAC address to wake via Wake-on-LAN before launching this app.
+    #[serde(default)]
+    pub wake: Option<String>,
+    /// Optional TCP/HTTP URL (e.g. `http://makine.lan:8096`) to wait for after Wake-on-LAN.
+    #[serde(default)]
+    pub wake_url: Option<String>,
+    /// Seconds to wait for `wake_url` to respond (default 45, range 1..300).
+    #[serde(default)]
+    pub wake_timeout: Option<u64>,
     #[serde(flatten)]
     pub kind: AppKind,
 }
@@ -634,6 +643,20 @@ impl Config {
             }
             if app.argv(&self.browser).is_empty() {
                 bail!("app {:?} has an empty command", app.id);
+            }
+            if let Some(mac) = &app.wake {
+                crate::wake::parse_mac(mac).with_context(|| format!("app {:?} wake", app.id))?;
+            }
+            if let Some(url) = &app.wake_url {
+                if app.wake.is_none() {
+                    bail!("app {:?}: wake_url requires wake (MAC address)", app.id);
+                }
+                crate::wake::parse_target(url).with_context(|| format!("app {:?} wake_url", app.id))?;
+            }
+            if let Some(secs) = app.wake_timeout {
+                if !(1..=300).contains(&secs) {
+                    bail!("app {:?}: wake_timeout must be between 1 and 300 seconds", app.id);
+                }
             }
         }
         if !self.browser.command.iter().any(|part| part.contains("{url}")) {

@@ -105,6 +105,51 @@ impl Osd {
     }
 }
 
+/// A brief notification card over apps, auto-hidden after `duration`.
+#[derive(Default)]
+pub struct Toast {
+    shown: Arc<Mutex<Option<Child>>>,
+    count: Arc<AtomicU64>,
+}
+
+impl Toast {
+    pub fn show(&self, title: &str, body: Option<&str>, duration: Duration, palette: &Palette) {
+        let line = json!({
+            "title": title,
+            "body": body.unwrap_or_default(),
+            "palette": palette,
+        });
+        let mut shown = self.shown.lock().unwrap();
+        let alive = shown.as_mut().is_some_and(|child| send(child, &line));
+        if !alive {
+            if let Some(old) = shown.take() {
+                end(old);
+            }
+            match spawn("toast") {
+                Ok(mut child) => {
+                    send(&mut child, &line);
+                    *shown = Some(child);
+                }
+                Err(err) => {
+                    debug!("toast over apps: {err:#}");
+                    return;
+                }
+            }
+        }
+        drop(shown);
+        let id = self.count.fetch_add(1, Ordering::Relaxed) + 1;
+        let (slot, count) = (Arc::clone(&self.shown), Arc::clone(&self.count));
+        tokio::spawn(async move {
+            tokio::time::sleep(duration).await;
+            if count.load(Ordering::Relaxed) == id {
+                if let Some(child) = slot.lock().unwrap().take() {
+                    end(child);
+                }
+            }
+        });
+    }
+}
+
 /// A prompt over apps, shown for as long as tvd keeps sending it.
 #[derive(Default)]
 pub struct Prompt {

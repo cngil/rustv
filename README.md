@@ -225,6 +225,9 @@ and your phone becomes the remote.
   `wake_url = "http://server.lan:8096"` and `wake_timeout = 45`) on any
   `[[app]]` so launching Jellyfin or Moonlight wakes a sleeping LAN server
   first and waits until its port answers.
+- **TV notifications**: send `{"type": "notify", "title": "...", "body": "...", "duration_ms": 5000}`
+  to `/api/v1/command` (or WebSocket) to show a brief toast in the top-right
+  corner over any app, switchable via `shell.notifications`.
 - **Power menu**: a separate Power tile on the home screen (`shell.power`)
   with Lock, Sleep, and the restart/shutdown actions allowed by
   `system.power`. Destructive actions require pressing OK twice; moving away
@@ -464,6 +467,7 @@ Commands are JSON objects tagged by `type`:
 {"type": "display_keep"}
 {"type": "display_revert"}
 {"type": "keyboard", "open": true}
+{"type": "notify", "title": "Download finished", "body": "Ready in Jellyfin", "duration_ms": 5000}
 {"type": "sleep_timer", "minutes": 30}
 {"type": "media", "action": "play_pause"}
 {"type": "media", "action": "seek", "seconds": -10}

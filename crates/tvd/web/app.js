@@ -1131,6 +1131,7 @@ const SETTINGS = [
       },
       { key: "shell.settings", label: label("shell.settings"), hint: hint("shell.settings") },
       { key: "shell.now_playing", label: label("shell.now_playing"), hint: hint("shell.now_playing") },
+      { key: "shell.notifications", label: label("shell.notifications"), hint: hint("shell.notifications") },
     ],
   },
   { title: "section.theme", custom: themeRows },

@@ -87,6 +87,8 @@ pub struct Shell {
     pub power: bool,
     /// What a media player plays (MPRIS), on the home screen and the remote.
     pub now_playing: bool,
+    /// Brief toast notifications sent through the API, shown over any app.
+    pub notifications: bool,
 }
 
 impl Default for Shell {
@@ -103,6 +105,7 @@ impl Default for Shell {
             settings: true,
             power: true,
             now_playing: true,
+            notifications: true,
         }
     }
 }

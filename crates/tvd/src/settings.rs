@@ -26,6 +26,7 @@ pub const EDITABLE: &[&str] = &[
     "shell.settings",
     "shell.power",
     "shell.now_playing",
+    "shell.notifications",
     "screensaver.enabled",
     "screensaver.idle_minutes",
     "screensaver.style",

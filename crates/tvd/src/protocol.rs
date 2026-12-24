@@ -147,6 +147,14 @@ pub enum Command {
         #[serde(default)]
         open: Option<bool>,
     },
+    /// Show a brief toast notification on the TV over any app (if `shell.notifications` is on).
+    Notify {
+        title: String,
+        #[serde(default)]
+        body: Option<String>,
+        #[serde(default)]
+        duration_ms: Option<u64>,
+    },
 }
 
 impl Command {

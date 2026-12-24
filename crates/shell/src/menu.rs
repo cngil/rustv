@@ -190,6 +190,12 @@ const SECTIONS: &[Section] = &[
                 Some("setting.shell.now_playing.hint"),
                 None,
             ),
+            toggle(
+                "shell.notifications",
+                "setting.shell.notifications.label",
+                Some("setting.shell.notifications.hint"),
+                None,
+            ),
             toggle("shell.settings", "setting.shell.settings.label", Some("setting.shell.settings.hint"), None),
             toggle("shell.power", "setting.shell.power.label", Some("setting.shell.power.hint"), None),
         ],

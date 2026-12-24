@@ -61,6 +61,7 @@ pub struct AppState {
     pub cec: crate::cec::Cec,
     lock: Lock,
     osd: Osd,
+    toast: crate::osd::Toast,
     /// Holds the screen's gamma below full brightness (`display.brightness`).
     dimmer: crate::osd::Dimmer,
     typer: crate::osd::Typer,
@@ -131,6 +132,7 @@ impl AppState {
             cec: crate::cec::Cec::default(),
             lock: Lock::load(),
             osd: Osd::default(),
+            toast: crate::osd::Toast::default(),
             dimmer: crate::osd::Dimmer::default(),
             typer: crate::osd::Typer::default(),
             trial_prompt: crate::osd::Prompt::default(),
@@ -1028,6 +1030,22 @@ impl AppState {
                 }
                 let open = open.unwrap_or(!self.keyboard.is_open());
                 self.set_keyboard(open).await;
+            }
+            Command::Notify { title, body, duration_ms } => {
+                let title = title.trim();
+                if title.is_empty() {
+                    anyhow::bail!("notify title must not be empty");
+                }
+                if self.config().shell.notifications {
+                    let ms = duration_ms.unwrap_or(5000).clamp(1000, 30_000);
+                    let palette = crate::theme::resolve(&self.config().theme);
+                    self.toast.show(
+                        title,
+                        body.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+                        Duration::from_millis(ms),
+                        &palette,
+                    );
+                }
             }
             Command::Sleep => self.go_to_sleep().await,
             Command::Power { action } => self.power(action).await?,

@@ -54,12 +54,15 @@ const PANEL_HEIGHT: f32 = 32.0 + 64.0 + 22.0 + 5.0 * (72.0 + 10.0) + 60.0;
 /// At 1920 wide: the level bar's strip along the bottom, with the bar where the
 /// home screen draws its own (230 px up from the bottom).
 const LEVEL_HEIGHT: f32 = 230.0;
+/// At 1920 wide: the toast strip along the top edge.
+const TOAST_HEIGHT: f32 = 180.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
     Keyboard,
     Level,
     Prompt,
+    Toast,
 }
 
 /// What a surface shows.
@@ -67,6 +70,16 @@ enum Scene {
     Board(Board),
     Level(Level),
     Prompt(Prompt),
+    Toast(Toast),
+}
+
+/// A brief notification shown in the top-right corner over everything.
+#[derive(Debug, Deserialize)]
+struct Toast {
+    title: String,
+    #[serde(default)]
+    body: String,
+    palette: Palette,
 }
 
 /// A question over the whole screen, with the keys that answer it. Every text is
@@ -160,9 +173,12 @@ fn main() -> Result<()> {
         Some("keyboard") => surface(Mode::Keyboard),
         Some("level") => surface(Mode::Level),
         Some("prompt") => surface(Mode::Prompt),
+        Some("toast") => surface(Mode::Toast),
         Some("gamma") => gamma(),
         Some("type") => typing(),
-        _ => anyhow::bail!("usage: rustv-osd keyboard|level|prompt|gamma|type (tvd starts it; JSON lines on stdin)"),
+        _ => anyhow::bail!(
+            "usage: rustv-osd keyboard|level|prompt|toast|gamma|type (tvd starts it; JSON lines on stdin)"
+        ),
     }
 }
 
@@ -181,8 +197,12 @@ fn surface(mode: Mode) -> Result<()> {
     let region = Region::new(&compositor)?;
     surface.set_input_region(Some(region.wl_region()));
     let layer = layer_shell.create_layer_surface(&qh, surface, Layer::Overlay, Some("rustv-osd"), None);
-    let edges = Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT;
-    layer.set_anchor(if mode == Mode::Prompt { edges | Anchor::TOP } else { edges });
+    let anchor = match mode {
+        Mode::Prompt => Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT,
+        Mode::Toast => Anchor::TOP | Anchor::LEFT | Anchor::RIGHT,
+        Mode::Keyboard | Mode::Level => Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT,
+    };
+    layer.set_anchor(anchor);
     layer.set_keyboard_interactivity(KeyboardInteractivity::None);
     layer.set_exclusive_zone(-1);
     layer.set_size(0, if mode == Mode::Prompt { 0 } else { 1 });
@@ -212,6 +232,7 @@ fn surface(mode: Mode) -> Result<()> {
             Mode::Keyboard => serde_json::from_str(&line).map(Scene::Board),
             Mode::Level => serde_json::from_str(&line).map(Scene::Level),
             Mode::Prompt => serde_json::from_str(&line).map(Scene::Prompt),
+            Mode::Toast => serde_json::from_str(&line).map(Scene::Toast),
         };
         let Ok(scene) = scene else { continue };
         app.scene = Some(scene);
@@ -251,6 +272,7 @@ impl App {
             Scene::Board(board) => paint(&mut pixmap, board, &self.font),
             Scene::Level(level) => paint_level(&mut pixmap, level, &self.font),
             Scene::Prompt(prompt) => paint_prompt(&mut pixmap, prompt, &self.font),
+            Scene::Toast(toast) => paint_toast(&mut pixmap, toast, &self.font),
         }
 
         let stride = width as i32 * 4;
@@ -396,6 +418,37 @@ fn paint_prompt(pixmap: &mut Pixmap, prompt: &Prompt, font: &FontRef) {
     }
 }
 
+/// A brief notification card in the top-right corner, matching the design language.
+fn paint_toast(pixmap: &mut Pixmap, toast: &Toast, font: &FontRef) {
+    let palette = &toast.palette;
+    let w = pixmap.width() as f32;
+    let s = w / 1920.0;
+    let pad_x = 32.0 * s;
+    let has_body = !toast.body.trim().is_empty();
+    let title_w = text_width(font, 28.0 * s, &toast.title);
+    let body_w = if has_body { text_width(font, 24.0 * s, &toast.body) } else { 0.0 };
+    let panel_w = (title_w.max(body_w) + pad_x * 2.0).clamp(360.0 * s, 720.0 * s);
+    let panel_h = if has_body { 116.0 * s } else { 78.0 * s };
+    let margin = 40.0 * s;
+    let x = w - margin - panel_w;
+    let y = 32.0 * s;
+
+    for (spread, alpha) in [(24.0, 0.12), (12.0, 0.16), (4.0, 0.2)] {
+        let grow = spread * s;
+        let mut shade = Color::BLACK;
+        shade.set_alpha(alpha);
+        fill(pixmap, rounded(x - grow / 2.0, y + 12.0 * s, panel_w + grow, panel_h + grow / 2.0, 28.0 * s), shade);
+    }
+    fill(pixmap, rounded(x, y, panel_w, panel_h, 24.0 * s), color(&palette.surface_2));
+
+    if has_body {
+        text(pixmap, font, 28.0 * s, &toast.title, x + pad_x, y + 38.0 * s, color(&palette.text), false);
+        text(pixmap, font, 24.0 * s, &toast.body, x + pad_x, y + 78.0 * s, color(&palette.muted), false);
+    } else {
+        text(pixmap, font, 28.0 * s, &toast.title, x + pad_x, y + panel_h / 2.0, color(&palette.text), false);
+    }
+}
+
 fn fill(pixmap: &mut Pixmap, path: Option<tiny_skia::Path>, color: Color) {
     let Some(path) = path else { return };
     let mut paint = Paint::default();
@@ -493,6 +546,7 @@ impl LayerShellHandler for App {
         let height = match self.mode {
             Mode::Keyboard => (PANEL_HEIGHT * width as f32 / 1920.0).round() as u32,
             Mode::Level => (LEVEL_HEIGHT * width as f32 / 1920.0).round() as u32,
+            Mode::Toast => (TOAST_HEIGHT * width as f32 / 1920.0).round() as u32,
             Mode::Prompt if c.new_size.1 == 0 => 1080,
             Mode::Prompt => c.new_size.1,
         };
